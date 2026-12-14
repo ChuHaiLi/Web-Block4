@@ -36,7 +36,8 @@ export function createApp(store) {
       status === 413 ? 'Dữ liệu gửi lên quá lớn.' :
       'Không thể đọc hoặc lưu dữ liệu sinh viên. Vui lòng kiểm tra backend và thử lại.';
     if (status === 500) console.error('Lỗi JSON storage:', error.message);
-    response.status(status).json({ error: message });
+    const field = error instanceof ApiError ? error.field : undefined;
+    response.status(status).json(field ? { error: message, field } : { error: message });
   });
   return app;
 }

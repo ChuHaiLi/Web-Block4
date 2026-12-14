@@ -10,9 +10,10 @@ export const projectRoot = fileURLToPath(new URL('../', import.meta.url));
 export const defaultDataFile = path.join(projectRoot, 'data/students.json');
 
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, field) {
     super(message);
     this.status = status;
+    if (field) this.field = field; // ô form bị lỗi: name | email | className
   }
 }
 
@@ -110,7 +111,7 @@ export function createStudentStore({ file = defaultDataFile, fileSystem = fs } =
     return serialize(async () => {
       const current = await read();
       const result = createStudent(values, current.students, current.counters);
-      if (result.error) throw new ApiError(result.status || 400, result.error);
+      if (result.error) throw new ApiError(result.status || 400, result.error, result.field);
       const student = result.student;
       const next = {
         ...current,

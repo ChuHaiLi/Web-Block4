@@ -11,7 +11,7 @@ async function requestJson(url, options = {}) {
   const isJson = response.headers.get('content-type')?.includes('application/json');
   const data = isJson ? await response.json().catch(() => null) : null;
   if (!response.ok) {
-    if (data?.error) throw new Error(data.error);
+    if (data?.error) throw Object.assign(new Error(data.error), { field: data.field });
     if (!isJson && response.status >= 500) {
       throw new Error(`Không nhận được phản hồi hợp lệ từ backend (HTTP ${response.status}). Kiểm tra backend đã chạy chưa rồi thử lại.`);
     }
