@@ -91,3 +91,31 @@ test('MSSV và đường dẫn file không được nhận từ request input', 
   assert.equal(createStudent({ ...values, id: '02410011' }, seed).status, 400);
   assert.equal(createStudent({ ...values, file: '../Block3/data/students.json' }, seed).status, 400);
 });
+
+test('lỗi validation kèm field để form đánh dấu đúng ô', () => {
+  assert.equal(createStudent({ ...values, name: '   ' }, seed).field, 'name');
+  assert.equal(createStudent({ ...values, email: 'email-sai' }, seed).field, 'email');
+  assert.equal(createStudent({ ...values, className: 'unknown' }, seed).field, 'className');
+  const duplicate = createStudent({ ...values, email: seed[0].email }, seed);
+  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.field, 'email');
+});
+
+test('từ chối ký tự điều khiển trong tên/email (giống Block3)', () => {
+  for (const name of ['Minh\u0000Anh', 'Minh\tAnh', 'Minh\nAnh', 'Minh\u007fAnh']) {
+    const result = createStudent({ ...values, name }, seed);
+    assert.equal(result.field, 'name', JSON.stringify(name));
+    assert.ok(result.error);
+  }
+  assert.equal(createStudent({ ...values, email: 'a\u0000b@example.com' }, seed).field, 'email');
+});
+
+test('email phải hợp lệ theo chính sách của Block3; seed vẫn hợp lệ', () => {
+  for (const email of ['a..b@-x-.c', '.a@example.com', 'a.@example.com', 'a@example', 'a@@example.com', 'a@exa_mple.com', 'á@example.com']) {
+    assert.equal(createStudent({ ...values, email }, seed).field, 'email', email);
+  }
+  for (const email of ['a.b+tag@example.com', 'x_y@sub.example.vn', 'A1@EXAMPLE.ORG']) {
+    assert.ok(createStudent({ ...values, email }, seed).student, email);
+  }
+  assert.ok(seed.every((student) => createStudent({ ...values, email: 'tmp-' + student.email }, []).student));
+});

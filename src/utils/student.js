@@ -9,7 +9,25 @@ export function getSequenceCounters(students) {
   }, {});
 }
 
+// Ký tự điều khiển (tab, xuống dòng, NUL...) không bao giờ hợp lệ trong tên/email; giống Block3.
+const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/u;
+
+// Chính sách email thông dụng (giống isValidEmail của Block3), không cố triển khai toàn bộ RFC.
+export function isValidEmail(email) {
+  if (email.length > 254 || !/^[\x21-\x7e]+$/.test(email)) return false;
+  const parts = email.split('@');
+  if (parts.length !== 2) return false;
+  const [local, domain] = parts;
+  if (!local || local.length > 64 || !domain || domain.length > 253) return false;
+  if (!/^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+$/.test(local)) return false;
+  if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
+  const labels = domain.split('.');
+  return labels.length >= 2 && labels.every((label) =>
+    label.length >= 1 && label.length <= 63 && /^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?$/.test(label));
+}
+
 // Dùng chung ở client và server; backend luôn validate lại với dữ liệu đã lưu.
+// Lỗi kèm `field` để form đánh dấu đúng ô (aria-invalid) và đưa focus về ô đó.
 export function validateStudentInput(input, students) {
   const fields = ['name', 'email', 'className'];
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
@@ -17,16 +35,18 @@ export function validateStudentInput(input, students) {
       Object.keys(input).some((key) => !fields.includes(key))) {
     return { status: 400, error: 'Chỉ nhập họ tên, email và lớp dưới dạng chuỗi; MSSV do server cấp.' };
   }
+  if (CONTROL_CHARACTERS.test(input.name)) return { field: 'name', error: 'Họ và tên chứa ký tự điều khiển không hợp lệ.' };
+  if (CONTROL_CHARACTERS.test(input.email)) return { field: 'email', error: 'Vui lòng nhập email hợp lệ, không chứa ký tự điều khiển.' };
   const name = input.name.trim().normalize('NFC').replace(/\s+/gu, ' ');
   const email = input.email.trim();
   const selectedClass = classes.find((item) => item.code === input.className);
-  if (!name || name.length > 100) return { error: 'Họ và tên phải có từ 1 đến 100 ký tự.' };
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { error: 'Vui lòng nhập email hợp lệ, ví dụ: sinhvien@example.com.' };
+  if (!name || name.length > 100) return { field: 'name', error: 'Họ và tên phải có từ 1 đến 100 ký tự.' };
+  if (!isValidEmail(email)) {
+    return { field: 'email', error: 'Vui lòng nhập email hợp lệ, ví dụ: sinhvien@example.com.' };
   }
-  if (!selectedClass) return { error: 'Vui lòng chọn lớp sinh hoạt.' };
+  if (!selectedClass) return { field: 'className', error: 'Vui lòng chọn lớp sinh hoạt.' };
   if (students.some((student) => student.email.toLowerCase() === email.toLowerCase())) {
-    return { status: 409, error: 'Email này đã được sử dụng. Vui lòng nhập email khác.' };
+    return { status: 409, field: 'email', error: 'Email này đã được sử dụng. Vui lòng nhập email khác.' };
   }
   return { values: { name, email, className: selectedClass.code, major: selectedClass.majorCode } };
 }

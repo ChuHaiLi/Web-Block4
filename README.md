@@ -7,7 +7,7 @@ React + Vite render Student List tại trình duyệt. Express cung cấp JSON A
 Dùng Node.js 24 LTS (đã kiểm tra với 24.18.0), npm và Google Chrome để chạy browser tests. Từ PowerShell:
 
 ```powershell
-cd D:\VSCode\HCMUS\Web\Block4
+cd Web-Block4   # thư mục repo sau khi git clone
 npm.cmd ci
 ```
 
@@ -53,8 +53,6 @@ Block4/
 └── package.json, package-lock.json, vite.config.js
 ```
 
-CODEX_TASK.md đã bị xóa trong working tree trước thay đổi này; nội dung gốc đã đọc từ Git HEAD, trạng thái xóa được bảo toàn.
-
 ## Dữ liệu và luồng CSR
 
 Seed: src/data/students.seed.json, **40 hồ sơ**, giữ nguyên bytes và thứ tự. Không lấy runtime 41 hồ sơ của Block3. Danh mục classes.json/majors.json cũng giữ nguyên.
@@ -64,7 +62,7 @@ Runtime mặc định: data/students.json. Lần đầu chưa có file thì back
 - Mở trang: HTML shell → JavaScript → App với students=[] → Fetch GET → JSON → setStudents → List.map → Row.
 - Add: controlled inputs → submit.preventDefault → onAdd → Fetch POST → backend validate/lưu JSON → trả student → setStudents(current => [...current, student]) → reset form.
 - Delete: Row → callback qua List → App chọn ID → dialog xác nhận → Fetch DELETE → lưu thành công → filter trong setStudents.
-- Lỗi API: hiển thị thông báo; Add giữ input, Delete giữ dòng/dialog. GET lỗi không giả vờ dùng seed. Pending khóa nút submit, ref chặn gọi lặp.
+- Lỗi API: hiển thị thông báo; Add giữ input, Delete giữ dòng/dialog. Lỗi validation kèm `field` (name/email/className): ô đó có aria-invalid, aria-describedby trỏ tới thông báo và nhận focus. Mở popup thì focus vào ô Họ và tên. GET lỗi không giả vờ dùng seed. Pending khóa nút submit, ref chặn gọi lặp.
 - F5 tạo document request do người dùng chủ động, rồi GET nạp dữ liệu đã lưu. Add/Delete chỉ tạo Fetch/XHR, không điều hướng document.
 
 App là **state owner React duy nhất**. File JSON là persistent storage, không phải React state thứ hai. AddStudentForm giữ values/error/submitting; DeleteStudentDialog giữ error/saving; List/Row nhận props.
@@ -77,7 +75,7 @@ App là **state owner React duy nhất**. File JSON là persistent storage, khô
 | POST /api/students | 201, student có ID | 400 dữ liệu sai; 409 email trùng; 500 ghi lỗi |
 | DELETE /api/students/:id | 200, {id} | 404 không tồn tại; 500 ghi lỗi |
 
-POST chỉ nhận name/email/className. Ngành suy ra từ lớp, ID do backend cấp; không nhận đường dẫn file/ID từ request. Hàng đợi tuần tự hóa đọc–sửa–ghi trong một tiến trình; ghi file tạm cùng thư mục, flush rồi rename. Khởi tạo dùng link để tránh ghi đè file đã tồn tại. Xóa không hạ counters nên mã đã cấp không được tái dùng trong cùng runtime, kể cả sau restart.
+POST chỉ nhận name/email/className; tên/email chứa ký tự điều khiển bị từ chối, email kiểm tra theo cùng chính sách với Block3 (isValidEmail); lỗi 400/409 trả `{ error, field }`. Ngành suy ra từ lớp, ID do backend cấp; không nhận đường dẫn file/ID từ request. Hàng đợi tuần tự hóa đọc–sửa–ghi trong một tiến trình; ghi file tạm cùng thư mục, flush rồi rename. Khởi tạo dùng link để tránh ghi đè file đã tồn tại. Xóa không hạ counters nên mã đã cấp không được tái dùng trong cùng runtime, kể cả sau restart.
 
 Đọc [JSON_PERSISTENCE](docs/JSON_PERSISTENCE.md) để xem định dạng, lỗi file, reset có kiểm soát và giới hạn một backend/file.
 

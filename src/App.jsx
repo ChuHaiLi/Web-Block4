@@ -39,17 +39,17 @@ export default function App() {
 
   async function addStudent(values) {
     const validation = validateStudentInput(values, students);
-    if (validation.error) return validation.error;
-    if (mutationBusy.current) return 'Đang lưu một thao tác khác. Vui lòng chờ.';
+    if (validation.error) return { message: validation.error, field: validation.field };
+    if (mutationBusy.current) return { message: 'Đang lưu một thao tác khác. Vui lòng chờ.' };
     mutationBusy.current = true;
     try {
       const student = await saveStudent(values);
       setStudents((current) => [...current, student]);
       setCreatedId(student.id);
       setDeletedId('');
-      return ''; // Form chỉ reset khi server đã xác nhận ghi JSON.
+      return null; // Form chỉ reset khi server đã xác nhận ghi JSON.
     } catch (error) {
-      return error.message;
+      return { message: error.message, field: error.field };
     } finally {
       mutationBusy.current = false;
     }
